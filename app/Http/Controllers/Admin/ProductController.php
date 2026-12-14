@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProductRequest;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -32,15 +32,9 @@ class ProductController extends Controller
         return view('admin.products.create');
     }
 
-    public function store(Request $request)
+    public function store(ProductRequest $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:products,name'],
-            'category' => ['required', Rule::in(array_keys(Product::CATEGORIES))],
-            'price' => ['required', 'integer', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'description' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         $validated['slug'] = Str::slug($validated['name']);
         $validated['is_featured'] = $request->boolean('is_featured');
@@ -50,5 +44,35 @@ class ProductController extends Controller
         return redirect()
             ->route('admin.products.index')
             ->with('success', 'Produk berhasil ditambahkan.');
+    }
+
+    public function edit(Product $product)
+    {
+        return view('admin.products.edit', [
+            'product' => $product,
+        ]);
+    }
+
+    public function update(ProductRequest $request, Product $product)
+    {
+        $validated = $request->validated();
+
+        $validated['slug'] = Str::slug($validated['name']);
+        $validated['is_featured'] = $request->boolean('is_featured');
+
+        $product->update($validated);
+
+        return redirect()
+            ->route('admin.products.index')
+            ->with('success', 'Produk berhasil diperbarui.');
+    }
+
+    public function destroy(Product $product)
+    {
+        $product->delete();
+
+        return redirect()
+            ->route('admin.products.index')
+            ->with('success', "Produk {$product->name} berhasil dihapus.");
     }
 }
